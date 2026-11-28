@@ -32,6 +32,10 @@ jobs:
         with:
           php-version: '8.3'
           extensions: pdo_mysql, mbstring
+      - name: Production hardening regression contract
+        run: |
+          php tests/production-hardening-contract.php
+          php codebase/tests/production-hardening-contract.php
       - run: python -m pip install -r ai_processing/requirements-image.txt
       - name: Synthetic staging candidate end-to-end smoke
         run: |

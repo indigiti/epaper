@@ -20,12 +20,15 @@ RewriteRule ^ index.php [L,QSA]
   Require all denied
 </FilesMatch>
 
-# v2.0.0-rc.1 delivery policy: versioned /assets/ are immutable; the
-# service worker itself must always revalidate so new releases activate fast.
-<IfModule mod_setenvif.c>
-  SetEnvIf Request_URI "^/assets/" epdi_versioned_asset=1
-</IfModule>
+# Only existing static assets with a Build::asset metadata revision may be
+# immutable. Bare URLs must revalidate; they may be reused by older clients.
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^assets/ - [E=epdi_static_asset:1]
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteCond %{QUERY_STRING} (^|&)v=[0-9]+(\.[0-9]+)+\.[a-z0-9]+-[a-z0-9]+(&|$)
+RewriteRule ^assets/ - [E=epdi_versioned_asset:1]
 <IfModule mod_headers.c>
+  Header set Cache-Control "public, max-age=0, must-revalidate" env=epdi_static_asset
   Header set Cache-Control "public, max-age=31536000, immutable" env=epdi_versioned_asset
   <Files "service-worker.js">
     Header set Cache-Control "no-cache, no-store, must-revalidate"
